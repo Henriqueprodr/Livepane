@@ -591,7 +591,7 @@ function appMenu() {
   ]));
 }
 function setLogin(on) {
-  if (!SANDBOXED) try { app.setLoginItemSettings({ openAtLogin: on, openAsHidden: true }); } catch {}
+  if (!SANDBOXED) try { app.setLoginItemSettings({ openAtLogin: on }); } catch {}
   store.command({ type: "launchAtLogin", on });
 }
 
@@ -715,6 +715,10 @@ app.whenReady().then(() => {
   makePanel();
   syncWalls();
   applySaver(!!store.state.saver);
+  // Login items belong to the bundle id: after an id change (0.1.0) or a reinstall, register again if the setting is on.
+  if (!SANDBOXED && store.state.launchAtLogin) {
+    try { if (app.getLoginItemSettings().status === "not-registered") app.setLoginItemSettings({ openAtLogin: true }); } catch {}
+  }
   helperDaemon();
   retireOldStills();
   applyLibrary(!!store.state.inWallpaper);

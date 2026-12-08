@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- "Open at login" registers itself again after an update that changed the bundle id (or a reinstall).
 
 ## 0.1.0 — first public release
 - 26 live wallpapers in four collections: Light & Shadow (sunlight that follows the real sun), Ambient, Scenes and Pixel.
