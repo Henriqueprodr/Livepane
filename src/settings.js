@@ -209,27 +209,9 @@ n.appInfo().then(i => { $("version").textContent = `Version ${i.version}`; });
 $("quit").onclick = () => n.quit();
 $("sunstillLink").onclick = e => { e.preventDefault(); n.openURL("https://sunstill.app/"); };
 $("owuiLink").onclick = e => { e.preventDefault(); n.openURL("https://github.com/open-webui/open-webui"); };
+$("srcLink").onclick = e => { e.preventDefault(); n.openURL("https://github.com/Henriqueprodr/Livepane"); };
 $("t3Link").onclick = e => { e.preventDefault(); n.openURL("https://www.t3skins.dev"); };
 $("owuiLicense").textContent = OPEN_WEBUI_LICENSE;
-{   // the app's mark: a window pane crossed by waves, in dusk colours
-  const c = $("aboutIcon"), g = c.getContext("2d"), S = 192;
-  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-  const grad = g.createLinearGradient(0, 0, 0, S);
-  grad.addColorStop(0, "#172254"); grad.addColorStop(.55, "#6b3385"); grad.addColorStop(1, "#fa8c6b");
-  rr(10, 10, S - 20, S - 20, 40); g.fillStyle = grad; g.fill();
-  g.save(); g.clip();
-  const glow = g.createRadialGradient(S * .62, S * .4, 0, S * .62, S * .4, S * .36); glow.addColorStop(0, "rgba(255,217,166,.55)"); glow.addColorStop(1, "rgba(255,217,166,0)");
-  g.fillStyle = glow; g.fillRect(0, 0, S, S);
-  g.lineCap = "round"; g.lineWidth = S * .035;
-  for (const [y, a] of [[.44, .85], [.58, .6], [.72, .38]]) {
-    g.strokeStyle = `rgba(255,255,255,${a})`; g.beginPath();
-    for (let i = 0; i <= 48; i++) { const t = i / 48, x = 6 + (S - 12) * t, yy = S * y + Math.sin(t * Math.PI * 2) * S * .05; i ? g.lineTo(x, yy) : g.moveTo(x, yy); }
-    g.stroke();
-  }
-  g.restore();
-  g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = S * .03; rr(28, 28, S - 56, S - 56, 19); g.stroke();
-  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = S * .018; g.beginPath(); g.moveTo(S / 2, 28); g.lineTo(S / 2, S - 28); g.stroke();
-}
 
 // ---------- keeping the controls in step with the state ----------
 const isActive = el => document.activeElement === el && (el.type === "range" || el.type === "time" || el.tagName === "SELECT");

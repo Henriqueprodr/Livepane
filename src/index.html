@@ -74,7 +74,7 @@
   <div class="lockup"><img id="mark" alt="Livepane" width="36" height="36"><b>Livepane</b></div>
   <h1>A living window on your desktop.</h1>
   <p class="line">Live wallpapers for your Mac: sunlight on a wall that follows the real sun<span class="line-tail">, drifting nebulae, a koi pond and more</span>. It can be your screen saver and lock screen too.</p>
-  <div class="cta-row"><div class="buy"><button class="cta" id="get">Download for Mac · Free</button><span class="price" id="note">A personal build. Yours to keep, no account, no tracking.</span></div><span class="meta"><span class="made made-by">Made with Craft Anything</span><a class="made legal" id="legal" href="legal/">Legal</a></span></div>
+  <div class="cta-row"><div class="buy"><button class="cta" id="get">Download for Mac · Free</button><span class="price" id="note">Open source. No account, no tracking.</span></div><span class="meta"><span class="made made-by">Made with Craft Anything</span><a class="made legal" id="legal" href="https://github.com/Henriqueprodr/Livepane">Source</a></span></div>
 </main>
 <div id="panelHost"></div>
 <script type="module">
@@ -156,9 +156,8 @@ function tickClock() {
 }
 tickClock(); setInterval(tickClock, 250); subs.push(tickClock);
 
-// the mark: a window pane crossed by waves, in dusk colours
-document.getElementById("mark").src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#172254'/><stop offset='.55' stop-color='#6b3385'/><stop offset='1' stop-color='#fa8c6b'/></linearGradient></defs><rect x='2' y='2' width='32' height='32' rx='8' fill='url(#g)'/><g fill='none' stroke='#fff' stroke-linecap='round'><path d='M4 15q4.5-4 9 0t9 0 9 0' stroke-width='2' opacity='.85'/><path d='M4 21q4.5-4 9 0t9 0 9 0' stroke-width='2' opacity='.6'/><rect x='6' y='6' width='24' height='24' rx='5' stroke-width='1.6' opacity='.9'/></g></svg>`);
-document.getElementById("get").onclick = () => { document.getElementById("note").textContent = "Open Livepane.app from the release folder of this project."; };
+document.getElementById("mark").src = "mark.png";
+document.getElementById("get").onclick = () => { location.href = "https://github.com/Henriqueprodr/Livepane/releases/latest"; };
 
 // the words take dark or light ink from the wall right under them (with a soft scrim when neither is clear enough)
 const wallHost = document.getElementById("wall"), probe = document.createElement("canvas"); probe.width = 24; probe.height = 12;
