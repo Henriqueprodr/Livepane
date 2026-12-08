@@ -1,6 +1,13 @@
 // Build: 1) dist/ — the app's screens as static files (a browser preview of the wallpaper and its panel),
-//        2) release/ — the Mac app, Livepane.app, packaged with Electron from desktop/ and signed for this computer.
-// `npm run build -- --web-only` (or LIVEPANE_WEB_ONLY=1) skips the Mac app.
+//        2) release/ — the Mac app, Livepane.app, packaged with Electron from desktop/ and signed ad hoc.
+//
+//   npm run build                         this Mac's architecture → release/Livepane-darwin-<arch>/Livepane.app
+//   npm run build -- --universal          Apple silicon + Intel in one app (release/Livepane-darwin-universal/)
+//   npm run build -- --zip                also release/Livepane-<version>[-<arch>].zip and its .sha256
+//   npm run build -- --install            also copy the app to /Applications (quits a running Livepane first)
+//   npm run build -- --web-only           only dist/ (also LIVEPANE_WEB_ONLY=1)
+//
+// Signing is ad hoc ("-") unless CODESIGN_IDENTITY names one of your own identities.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -9,7 +16,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src"), DESKTOP = path.join(ROOT, "desktop");
-const webOnly = process.argv.includes("--web-only") || process.env.LIVEPANE_WEB_ONLY === "1";
+const flag = f => process.argv.includes(f);
+const webOnly = flag("--web-only") || process.env.LIVEPANE_WEB_ONLY === "1";
+const IDENTITY = process.env.CODESIGN_IDENTITY || "-";
+function die(msg) { console.error("error: " + msg); process.exit(1); }
+if (+process.versions.node.split(".")[0] < 20) die(`Node 20 or later is required (found ${process.versions.node}).`);
 const APP_ONLY = /^(wallpaper|panel-app)\.html$|^app-(wallpaper|panel)\.js$|^saver-main\.js$|^settings\.(html|js|css)$/;   // pages that only run inside the Mac app
 
 function copyDir(from, to, skip) {
@@ -24,6 +35,8 @@ console.log("✓ dist/ (preview)");
 if (webOnly || process.platform !== "darwin") process.exit(0);
 
 // 2) the Mac app
+try { execFileSync("xcrun", ["--find", "swiftc"], { stdio: "ignore" }); }
+catch { die("the Swift compiler is required for the screen saver: install Xcode or the Command Line Tools (xcode-select --install)."); }
 copyDir(SRC, path.join(DESKTOP, "web"), /^index\.html$|^saver-main\.js$|^legal$|^fonts$/);
 
 // 2a) the screen saver: its page as one self-contained file (no module loading inside the screen saver), and the bundle
@@ -95,15 +108,21 @@ for (const a of ["arm64", "x86_64"]) {
   slices.push(o);
 }
 execFileSync("lipo", ["-create", ...slices, "-output", path.join(sc, "MacOS", "Livepane")]);
-execFileSync("codesign", ["--force", "--sign", "-", saver], { stdio: "inherit" });
-swiftc(["-O", "-target", `${process.arch === "arm64" ? "arm64" : "x86_64"}-apple-macos13.0`, path.join(NATIVE, "desktop-picture.swift"), "-o", path.join(BUILT, "desktop-picture")]);
+execFileSync("codesign", ["--force", "--sign", IDENTITY, saver], { stdio: "inherit" });
+const helpers = [];
+for (const a of ["arm64", "x86_64"]) {
+  const o = path.join(BUILT, `desktop-picture-${a}`);
+  swiftc(["-O", "-target", `${a}-apple-macos13.0`, path.join(NATIVE, "desktop-picture.swift"), "-o", o]);
+  helpers.push(o);
+}
+execFileSync("lipo", ["-create", ...helpers, "-output", path.join(BUILT, "desktop-picture")]);
 console.log("✓ screen saver and lock-screen helper");
 if (!fs.existsSync(path.join(DESKTOP, "node_modules", "@electron", "packager"))) {
-  execFileSync("npm", ["install", "--no-audit", "--no-fund"], { cwd: DESKTOP, stdio: "inherit" });
+  execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: DESKTOP, stdio: "inherit" });
 }
 const { packager } = await import(pathToFileURL(path.join(DESKTOP, "node_modules", "@electron", "packager", "dist", "index.js")).href);
 const out = path.join(ROOT, "release");
-const arch = process.arch === "arm64" ? "arm64" : "x64";
+const arch = flag("--universal") ? "universal" : process.arch === "arm64" ? "arm64" : "x64";
 const [appDir] = await packager({
   dir: DESKTOP, out, overwrite: true, platform: "darwin", arch, asar: true, prune: true,
   name: "Livepane", executableName: "Livepane", appBundleId: APP_ID, appCategoryType: "public.app-category.lifestyle",
@@ -120,5 +139,23 @@ const [appDir] = await packager({
   quiet: true,
 });
 const appBundle = path.join(appDir, "Livepane.app");
-try { execFileSync("codesign", ["--force", "--deep", "--sign", "-", appBundle], { stdio: "inherit" }); } catch (e) { console.warn("codesign skipped:", e.message); }
+try { execFileSync("codesign", ["--force", "--deep", "--sign", IDENTITY, appBundle], { stdio: "inherit" }); } catch (e) { console.warn("codesign skipped:", e.message); }
 console.log("✓ " + path.relative(ROOT, appBundle));
+
+if (flag("--zip")) {
+  const zip = path.join(out, `Livepane-${VERSION}${arch === "universal" ? "" : "-" + arch}.zip`);
+  fs.rmSync(zip, { force: true });
+  execFileSync("ditto", ["-c", "-k", "--keepParent", appBundle, zip]);
+  const sum = execFileSync("shasum", ["-a", "256", path.basename(zip)], { cwd: out, encoding: "utf8" });
+  fs.writeFileSync(zip + ".sha256", sum);
+  console.log("✓ " + path.relative(ROOT, zip) + "  " + sum.split(" ")[0]);
+}
+if (flag("--install")) {
+  for (const id of [APP_ID, "app.livepane.wallpaper"]) {   // the second is the id builds before 0.1.0 used
+    try { execFileSync("osascript", ["-e", `if application id "${id}" is running then tell application id "${id}" to quit`], { stdio: "ignore" }); } catch {}
+  }
+  const dest = "/Applications/Livepane.app";
+  fs.rmSync(dest, { recursive: true, force: true });
+  execFileSync("ditto", [appBundle, dest]);
+  console.log("✓ installed " + dest);
+}
