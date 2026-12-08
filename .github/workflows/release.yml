@@ -1,0 +1,29 @@
+name: Release
+on:
+  push: { tags: ["v*"] }
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - name: Version matches the tag
+        run: |
+          v=$(node -p 'require("./desktop/package.json").version')
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "desktop/package.json is $v but the tag is $GITHUB_REF_NAME"; exit 1; }
+      - run: npm ci --no-audit --no-fund
+        working-directory: desktop
+      # Universal (Apple silicon + Intel), ad-hoc signed, zipped with its SHA-256
+      - run: npm run build -- --universal --zip
+      - run: cat release/*.zip.sha256 > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/Livepane-*.zip
+            SHA256SUMS.txt
+          generate_release_notes: true

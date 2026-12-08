@@ -1,0 +1,23 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      # The build checks that every animation in the catalog can be drawn, compiles the screen saver and
+      # the desktop-picture helper, and packages the app.
+      - run: npm ci --no-audit --no-fund
+        working-directory: desktop
+      - run: npm run build
+      - name: Check the app bundle
+        run: |
+          app=$(ls -d release/Livepane-darwin-*/Livepane.app)
+          codesign --verify --deep --strict "$app"
+          test -x "$app/Contents/Resources/desktop-picture"
+          test -f "$app/Contents/Resources/Livepane.saver/Contents/Info.plist"
