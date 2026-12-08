@@ -1,6 +1,6 @@
 {
   "name": "livepane-build",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Livepane: a live wallpaper of sunlight on a wall for your Mac. The Mac app lives in desktop/; this builds it and a browser preview.",
   "private": true,
   "type": "module",

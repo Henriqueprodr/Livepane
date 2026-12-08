@@ -60,6 +60,9 @@ function bundle(entry) {
   console.log(`✓ ${CATALOG.length} animations`);
 }
 const NATIVE = path.join(DESKTOP, "native"), BUILT = path.join(DESKTOP, "build");
+// The one place the version lives is desktop/package.json; the app and its screen saver both take it from there.
+const VERSION = JSON.parse(fs.readFileSync(path.join(DESKTOP, "package.json"), "utf8")).version;
+const APP_ID = "io.github.henriqueprodr.livepane", SAVER_ID = `${APP_ID}.saver`;
 fs.rmSync(BUILT, { recursive: true, force: true }); fs.mkdirSync(BUILT, { recursive: true });
 const saverHtml = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}body{position:relative}</style></head>
 <body><script>window.LIVEPANE_SETTINGS = window.LIVEPANE_SETTINGS || null;</script>
@@ -73,12 +76,12 @@ fs.writeFileSync(path.join(sc, "Info.plist"), `<?xml version="1.0" encoding="UTF
 <plist version="1.0"><dict>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleExecutable</key><string>Livepane</string>
-<key>CFBundleIdentifier</key><string>app.livepane.saver</string>
+<key>CFBundleIdentifier</key><string>${SAVER_ID}</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 <key>CFBundleName</key><string>Livepane</string>
 <key>CFBundlePackageType</key><string>BNDL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>${VERSION}</string>
+<key>CFBundleVersion</key><string>${VERSION}</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSPrincipalClass</key><string>LivepaneSaverView</string>
 </dict></plist>`);
@@ -103,8 +106,8 @@ const out = path.join(ROOT, "release");
 const arch = process.arch === "arm64" ? "arm64" : "x64";
 const [appDir] = await packager({
   dir: DESKTOP, out, overwrite: true, platform: "darwin", arch, asar: true, prune: true,
-  name: "Livepane", executableName: "Livepane", appBundleId: "app.livepane.wallpaper", appCategoryType: "public.app-category.lifestyle",
-  appVersion: JSON.parse(fs.readFileSync(path.join(DESKTOP, "package.json"), "utf8")).version,
+  name: "Livepane", executableName: "Livepane", appBundleId: APP_ID, appCategoryType: "public.app-category.lifestyle",
+  appVersion: VERSION, buildVersion: VERSION,
   icon: path.join(DESKTOP, "assets", "icon.icns"),
   ignore: [/^\/assets\/icon\.iconset($|\/)/, /^\/assets\/icon-1024\.png$/, /^\/make-icons\.swift$/, /^\/native($|\/)/, /^\/build($|\/)/, /\.DS_Store$/],
   extraResource: [saver, path.join(BUILT, "desktop-picture")],
@@ -112,7 +115,7 @@ const [appDir] = await packager({
     LSUIElement: true,
     NSLocationUsageDescription: "Livepane uses your location to follow the sun where you are.",
     NSLocationWhenInUseUsageDescription: "Livepane uses your location to follow the sun where you are.",
-    NSHumanReadableCopyright: "Made for personal use.",
+    NSHumanReadableCopyright: "© 2026 Henrique Rodrigues. MIT License.",
   },
   quiet: true,
 });
