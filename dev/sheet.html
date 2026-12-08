@@ -1,0 +1,16 @@
+<!doctype html><html><body style="margin:0;background:#222;display:grid;grid-template-columns:repeat(4,384px);gap:4px">
+<script type="module">
+import { WallRenderer } from "../src/render.js";
+import { SCENES } from "../src/scenes.js";
+const q = new URLSearchParams(location.search);
+const minutes = (q.get("m") || "").split(",").filter(Boolean).map(Number);
+const only = q.get("s");
+const list = only ? minutes.map(m => [only, m]) : SCENES.map(s => [s.id, +(q.get("min") || 600)]);
+for (const [id, m] of list) {
+  const c = document.createElement("canvas"); c.width = 384; c.height = 216; document.body.append(c);
+  const r = new WallRenderer(c);
+  const d = new Date(2026, 5, 21, 0, 0); d.setMinutes(m);
+  r.render({ scene: id, date: d, lat: 48.1351, lon: 11.582, overcast: q.get("o") === "1", t: 3 });
+}
+document.title = "done";
+</script></body></html>

@@ -1,0 +1,13 @@
+{
+  "name": "livepane",
+  "productName": "Livepane",
+  "version": "1.0.0",
+  "description": "A live wallpaper of sunlight on a wall for your Mac. It follows the real sun where you are.",
+  "main": "main.mjs",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "^45.3.4"
+  }
+}

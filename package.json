@@ -1,0 +1,11 @@
+{
+  "name": "livepane-build",
+  "version": "1.0.0",
+  "description": "Livepane: a live wallpaper of sunlight on a wall for your Mac. The Mac app lives in desktop/; this builds it and a browser preview.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:web": "node scripts/build.mjs --web-only"
+  }
+}

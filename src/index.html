@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en" class="web">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Livepane</title>
+<meta name="description" content="Live wallpapers for your Mac: sunlight that follows the real sun, drifting nebulae, a koi pond and more.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 18 18%27%3E%3Crect x=%272%27 y=%272.5%27 width=%2714%27 height=%2713%27 rx=%273%27 fill=%27%237a4fa0%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="panel.css">
+<style>
+  /* A preview of the Mac app in a browser: the wall fills the window, a menu bar on top, the panel under its icon. */
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#0d0b09}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;color:#F7EFDD}
+  #wall{position:fixed;inset:0;overflow:hidden}
+  .menubar{position:fixed;left:0;right:0;top:0;height:24px;display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:0 10px;
+    font:500 13px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;color:#F7EFDD;background:rgba(0,0,0,.12);
+    -webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);z-index:5}
+  .mb-item{height:22px;padding:0 7px;border-radius:5px;display:flex;align-items:center;background:none;border:0;color:inherit}
+  .mb-item.open{background:rgba(255,255,255,.22)}
+  .mb-icon{width:18px;height:18px;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+  #mbClock{padding:0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  @font-face{font-family:"Hedvig Letters Serif";src:url(fonts/HedvigLettersSerif.woff2) format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+  :root{--ink:#F7EFDD;--ink2:#1F1C1B}
+  body{font-family:"Instrument Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  body.ink-dark{--ink:#1F1C1B;--ink2:#F7EFDD}
+  #panelHost{position:fixed;top:30px;right:8px;z-index:4;transform-origin:top right;transition:opacity .2s,transform .2s}
+  #panelHost.closed{opacity:0;pointer-events:none;transform:translateY(-4px)}
+  /* the words, bottom left (sizes and spacing as measured on the original page) */
+  .brand{position:fixed;left:64px;bottom:56px;max-width:min(620px,calc(100vw - 344px - 150px));color:var(--ink);transition:color .6s;z-index:3}
+  .brand::before{content:"";position:absolute;inset:-50%;z-index:-1;pointer-events:none;opacity:var(--scrim,0);transition:opacity .6s,background .6s;
+    background:radial-gradient(farthest-side,rgb(20,16,12) 0%,rgb(20,16,12) 60%,rgba(20,16,12,0) 100%)}
+  body.ink-dark .brand::before{background:radial-gradient(farthest-side,rgb(247,239,221) 0%,rgb(247,239,221) 60%,rgba(247,239,221,0) 100%)}
+  .lockup{display:flex;align-items:center;gap:8px;height:40px;margin-bottom:28px}
+  .lockup img{height:36px;width:36px;display:block}
+  .lockup b{font-weight:600;font-size:28px;letter-spacing:-.02em;line-height:1}
+  h1{font-family:"Hedvig Letters Serif",Georgia,serif;font-weight:400;font-size:clamp(40px,5.2vw,76px);line-height:1.02;letter-spacing:-.015em;text-wrap:balance}
+  .line{margin-top:20px;font-size:18px;line-height:1.45;max-width:420px;opacity:.88}
+  .cta-row{margin-top:28px;display:flex;align-items:flex-start;gap:12px 24px;flex-wrap:wrap}
+  .buy{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  .price{font-size:13px;opacity:.7;margin-left:5px}
+  .cta{display:inline-block;background:var(--ink);color:var(--ink2);font:600 16px "Instrument Sans",-apple-system,sans-serif;padding:14px 26px;border-radius:999px;border:0;text-decoration:none;cursor:pointer;transition:background .6s,color .6s,transform .15s}
+  .cta:hover{transform:translateY(-1px)}
+  .made{font-size:13px;opacity:.7;color:inherit;text-decoration:none}
+  .made:hover{opacity:1}
+  .meta{display:flex;align-items:center;gap:16px;min-height:47px}
+  @media (min-width:761px){
+    .buy .price{width:0;white-space:nowrap}
+    .made.legal{position:fixed;right:14px;bottom:10px;font-size:11px;line-height:14px;color:#F7EFDD;opacity:.7;z-index:3;transition:color .6s,opacity .15s}
+    body.legal-dark .made.legal{color:#1F1C1B;opacity:.6}
+  }
+  @media (max-width:760px){
+    .menubar{display:none}
+    #panelHost{top:auto;bottom:8px;left:8px;right:8px}
+    #panelHost .panel{width:100%}
+    .brand{position:relative;left:auto;bottom:auto;max-width:none;margin:20px 20px 0}
+    .lockup{height:28px;margin-bottom:12px}.lockup img{height:26px;width:26px}.lockup b{font-size:21px}
+    h1{font-size:36px}
+    .line{font-size:15px;margin-top:8px;max-width:340px;opacity:1}.line-tail{display:none}
+    .cta-row{margin-top:14px;flex-direction:column;align-items:flex-start;gap:10px}.cta{font-size:15px;padding:11px 20px}.price{font-size:12px;opacity:.85}
+    .meta{display:contents}.made-by{display:none}
+    .made.legal{position:absolute;top:-2px;right:-8px;padding:0 8px;font-size:11px;line-height:32px;opacity:.75}
+  }
+</style>
+</head>
+<body>
+<div id="wall" aria-hidden="true"></div>
+<header class="menubar">
+  <button class="mb-item open" id="mbIcon" aria-label="Livepane" aria-expanded="true"><i class="mb-icon"></i></button>
+  <span id="mbClock"></span>
+</header>
+<main class="brand">
+  <div class="lockup"><img id="mark" alt="Livepane" width="36" height="36"><b>Livepane</b></div>
+  <h1>A living window on your desktop.</h1>
+  <p class="line">Live wallpapers for your Mac: sunlight on a wall that follows the real sun<span class="line-tail">, drifting nebulae, a koi pond and more</span>. It can be your screen saver and lock screen too.</p>
+  <div class="cta-row"><div class="buy"><button class="cta" id="get">Download for Mac · Free</button><span class="price" id="note">A personal build. Yours to keep, no account, no tracking.</span></div><span class="meta"><span class="made made-by">Made with Craft Anything</span><a class="made legal" id="legal" href="legal/">Legal</a></span></div>
+</main>
+<div id="panelHost"></div>
+<script type="module">
+import { Store, wallDate, clock } from "./store.js";
+import { guessPlace } from "./places.js";
+import { mountPanel } from "./panel.js";
+import { mountStage } from "./animations/stage.js";
+import { entry } from "./animations/catalog.js";
+import { minuteOfDay, zone, hhmm } from "./sun.js";
+import { MENUBAR_ICON } from "./icon.js";
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem("livepane") || localStorage.getItem("sunpatch") || "{}"); } catch {}
+const subs = [];
+const store = new Store(saved, s => { try { localStorage.setItem("livepane", JSON.stringify(store.persistable())); } catch {} subs.forEach(f => f(s)); }, { autoResume: 4000 });
+// preview links: ?at=07:52 holds the wall at that time, ?scene=komorebi (or nebula, koipond...) picks the wallpaper, ?overcast=1
+const q = new URLSearchParams(location.search);
+if (q.get("at")) { const [hh, mm] = q.get("at").split(":").map(Number); Object.assign(store.state, { follow: false, userOff: true, held: hh * 60 + (mm || 0) }); }
+if (q.get("scene")) store.state.scene = entry(q.get("scene")).id;
+if (q.get("overcast")) store.state.overcast = q.get("overcast") === "1";
+if (q.get("place")) { const p = guessPlace(q.get("place")); store.state.place = { name: p.name, country: p.country, lat: p.lat, lon: p.lon }; }
+// Demo, like the original's page: a sped-up 21 June in Munich from 06:30 (about 25 minutes a second by day, 120 at night),
+// unless ?live=1 asks for the real time and place. Holding the slider moves the demo clock; following resumes from there.
+const live = q.get("live") === "1" || q.get("at");
+if (!live) {
+  zone.offset = 120;   // Munich summer time
+  const DAY = new Date(Date.UTC(2026, 5, 20, 22, 0)), RISE = 313, SET = 1277;
+  let minute = 390, last = performance.now();
+  // like the original's video, a media clock drives the demo: a silent, muted, looping track whose playback time is the day's time
+  const sr = 8000, n = sr * 4, buf = new ArrayBuffer(44 + n), v = new DataView(buf), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  const track = new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/wav" })));
+  track.loop = true; track.muted = true; track.defaultMuted = true;
+  let media = false, lastCt = 0;
+  track.play().then(() => { media = true; lastCt = track.currentTime; }, () => {});
+  const elapsed = () => {
+    const t = performance.now(), dt = (t - last) / 1000; last = t;
+    if (!media || track.paused) return dt;
+    const ct = track.currentTime; let d = ct - lastCt; lastCt = ct;
+    if (d < 0) d += track.duration || 4;
+    return d;
+  };
+  clock.now = () => {
+    const dt = elapsed();
+    if (store.state.follow) { const night = minute < RISE - 40 || minute > SET + 45; minute = (minute + dt * (night ? 120 : 25.5)) % 1440; }
+    else if (store.state.held != null) minute = store.state.held;
+    return new Date(DAY.getTime() + minute * 60000);
+  };
+  if (!q.get("place")) store.state.place = { name: "Munich", country: "Germany", lat: 48.1351, lon: 11.582 };
+  Object.assign(store.state, { follow: true, held: null, userOff: false });
+}
+if (!store.state.place) { const p = guessPlace(); store.state.place = { name: p.name, country: p.country, lat: p.lat, lon: p.lon }; }
+
+const host = {
+  get state() { return store.state; },
+  onState(cb) { subs.push(cb); },
+  command(cmd) { store.command(cmd, minuteOfDay(clock.now())); },
+  locate() {
+    return new Promise(res => {
+      if (!navigator.geolocation) return res(null);
+      navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), () => res(null), { timeout: 10000, maximumAge: 3600e3 });
+    });
+  },
+  isApp: false,
+};
+const wall = mountStage(document.getElementById("wall"), () => store.state, { scale: 1 });   // full resolution: the page is a picture of the app
+subs.push(() => wall.kick());
+mountPanel(document.getElementById("panelHost"), host);
+
+document.querySelector(".mb-icon").style.setProperty("--m", MENUBAR_ICON);
+const icon = document.getElementById("mbIcon"), ph = document.getElementById("panelHost");
+icon.onclick = () => { const closed = ph.classList.toggle("closed"); icon.classList.toggle("open", !closed); icon.setAttribute("aria-expanded", String(!closed)); };
+const fmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+function tickClock() {
+  const d = wallDate(store.state), off = zone.offset != null ? zone.offset : -d.getTimezoneOffset();
+  document.getElementById("mbClock").textContent = fmt.format(new Date(d.getTime() + off * 60000)).replace(",", "") + "  " + hhmm(minuteOfDay(d));
+}
+tickClock(); setInterval(tickClock, 250); subs.push(tickClock);
+
+// the mark: a window pane crossed by waves, in dusk colours
+document.getElementById("mark").src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#172254'/><stop offset='.55' stop-color='#6b3385'/><stop offset='1' stop-color='#fa8c6b'/></linearGradient></defs><rect x='2' y='2' width='32' height='32' rx='8' fill='url(#g)'/><g fill='none' stroke='#fff' stroke-linecap='round'><path d='M4 15q4.5-4 9 0t9 0 9 0' stroke-width='2' opacity='.85'/><path d='M4 21q4.5-4 9 0t9 0 9 0' stroke-width='2' opacity='.6'/><rect x='6' y='6' width='24' height='24' rx='5' stroke-width='1.6' opacity='.9'/></g></svg>`);
+document.getElementById("get").onclick = () => { document.getElementById("note").textContent = "Open Livepane.app from the release folder of this project."; };
+
+// the words take dark or light ink from the wall right under them (with a soft scrim when neither is clear enough)
+const wallHost = document.getElementById("wall"), probe = document.createElement("canvas"); probe.width = 24; probe.height = 12;
+const pc = probe.getContext("2d", { willReadFrequently: true });
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+function lumUnder(el) {
+  const wc = wallHost.querySelector("canvas");
+  if (!wc) {   // an animation that isn't drawn on a canvas: go by its colour
+    const h = entry(store.state.scene).tone.replace("#", ""), c = [0, 2, 4].map(i => lin(parseInt(h.slice(i, i + 2), 16)));
+    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+  }
+  const b = el.getBoundingClientRect(), R = wc.getBoundingClientRect(), k = wc.width / R.width;
+  const sx = Math.max(0, (b.left - R.left) * k), sy = Math.max(0, (b.top - R.top) * k), sw = Math.min(wc.width - sx, b.width * k), sh = Math.min(wc.height - sy, b.height * k);
+  if (sw <= 0 || sh <= 0) return null;
+  pc.drawImage(wc, sx, sy, sw, sh, 0, 0, 24, 12);
+  const d = pc.getImageData(0, 0, 24, 12).data; let L = 0;
+  for (let i = 0; i < d.length; i += 4) L += .2126 * lin(d[i]) + .7152 * lin(d[i + 1]) + .0722 * lin(d[i + 2]);
+  return L / (d.length / 4);
+}
+function ink() {
+  const cl = document.body.classList, L = lumUnder(document.querySelector(".brand"));
+  if (L != null) {
+    if (!cl.contains("ink-dark") && L > .36) cl.add("ink-dark"); else if (cl.contains("ink-dark") && L < .28) cl.remove("ink-dark");
+    const dark = cl.contains("ink-dark"), need = dark ? Math.max(0, Math.min(.6, (.5 - L) * 2)) : Math.max(0, Math.min(.6, (L - .12) * 2.2));
+    document.body.style.setProperty("--scrim", need.toFixed(2));
+  }
+  const l2 = lumUnder(document.getElementById("legal"));
+  if (l2 != null) cl.toggle("legal-dark", l2 > .26);
+}
+setInterval(ink, 400); setTimeout(ink, 200);
+</script>
+</body>
+</html>

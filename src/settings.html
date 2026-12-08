@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'">
+<title>Livepane Settings</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<nav class="side" aria-label="Settings sections">
+  <div class="drag"></div>
+  <button data-sec="general"><i class="si" data-ic="gear"></i>General</button>
+  <button data-sec="wallpaper"><i class="si" data-ic="scene"></i>Wallpaper</button>
+  <button data-sec="light"><i class="si" data-ic="sliders"></i>Adjust</button>
+  <button data-sec="displays"><i class="si" data-ic="display"></i>Displays</button>
+  <button data-sec="time"><i class="si" data-ic="pin"></i>Time &amp; Place</button>
+  <button data-sec="weather"><i class="si" data-ic="cloud"></i>Weather</button>
+  <button data-sec="rotation"><i class="si" data-ic="shuffle"></i>Rotation</button>
+  <button data-sec="about"><i class="si" data-ic="info"></i>About</button>
+</nav>
+
+<main class="content">
+  <div class="drag"></div>
+
+  <!-- General -->
+  <section data-sec="general">
+    <h1>General</h1>
+    <div class="group">
+      <label class="item"><span class="lbl">Open at login</span><input type="checkbox" class="switch" data-k="launchAtLogin"></label>
+      <label class="item"><span class="lbl">24-hour clock</span><input type="checkbox" class="switch" data-k="clock24"></label>
+    </div>
+    <div class="group">
+      <label class="item"><span class="lbl">Show in Wallpaper settings<small>Keeps a picture of every animation in Pictures › Livepane, shown as its own "Livepane" section in System Settings › Wallpaper. Choosing one there switches the live wallpaper to it; with "Show on all Spaces" on, your lock screen shows that picture. Nothing is added to Your Photos.</small></span><input type="checkbox" class="switch" data-k="inWallpaper"></label>
+      <label class="item"><span class="lbl">Match the Mac's desktop picture<small>Keeps macOS's own desktop picture on a still of what is playing, so switching Spaces or showing the desktop doesn't flash another picture. macOS keeps a picture per Space once an app sets one, so this turns off "Show on all Spaces"; each Space gets the picture as you switch to it. macOS also adds it to Your Photos, and Livepane takes it out again.</small></span><input type="checkbox" class="switch" data-k="syncDesktop"></label>
+      <label class="item"><span class="lbl">Screen saver<small>Installs a screen saver showing the picture of the animation that is playing (macOS 26 shows a web view in a screen saver as black, so it doesn't move), and opens Screen Saver settings so you can pick it. Turning it off removes it and puts Apple's default screen saver back.</small></span><input type="checkbox" class="switch" data-k="saver"></label>
+      <div class="item"><span class="lbl">Lock with wallpaper<small>Starts the screen saver and the Mac locks behind it (Lock Screen › "Require password after screen saver begins": Immediately), so your wallpaper stays on screen until the display sleeps. Also in Livepane's menu, and from any app with Control-Option-Command-L. After Control-Command-Q, macOS turns the display off within seconds.</small></span><button class="btn" id="lockNow">Lock Now</button></div>
+      <div class="item" id="saverPick" hidden><span class="lbl">Livepane isn't your screen saver yet<small>Pick Livepane in Screen Saver settings for it to play when the Mac is idle, and for Lock with animation.</small></span><button class="btn" id="saverPickBtn">Choose…</button></div>
+    </div>
+    <h2>Performance</h2>
+    <div class="group">
+      <div class="item"><span class="lbl">Animation frame rate<small>A screen stops drawing whenever windows cover it, so a hidden wallpaper costs nothing. On battery it never goes above Light.</small></span>
+        <div class="seg" data-k="fps"><button data-v="30">Smooth</button><button data-v="20">Balanced</button><button data-v="10">Light</button></div></div>
+      <div class="item"><span class="lbl">Render quality<small>Light and soft gradients look the same at half resolution, and it saves battery.</small></span>
+        <div class="seg" data-k="quality"><button data-v="0.5">Efficient</button><button data-v="0.75">High</button><button data-v="1">Full</button></div></div>
+      <label class="item"><span class="lbl">Hold still on battery<small>Animations stop moving while unplugged; sunlight still follows the sun.</small></span><input type="checkbox" class="switch" data-k="pauseOnBattery"></label>
+    </div>
+  </section>
+
+  <!-- Wallpaper -->
+  <section data-sec="wallpaper">
+    <h1>Wallpaper</h1>
+    <div class="hero"><div class="stage" id="hero"></div><div class="hero-cap"><b id="heroName">Blinds</b><span id="heroTag"></span></div></div>
+    <div class="group" id="heroOpts">
+      <label class="item" id="ocItem"><span class="lbl">Overcast<small id="ocNote"></small></span><input type="checkbox" class="switch" data-k="overcast"></label>
+    </div>
+    <div class="tilegroups" id="sceneTiles"></div>
+  </section>
+
+  <!-- Light & wall -->
+  <section data-sec="light">
+    <h1>Adjust</h1>
+    <div class="hero small"><div class="stage" id="lightHero"></div></div>
+    <div class="group">
+      <div class="item"><span class="lbl">Brightness</span><div class="range"><input type="range" min="0.5" max="1.5" step="0.01" data-t="brightness"><output></output></div></div>
+      <div class="item"><span class="lbl">Motion speed<small>How fast everything moves: leaves, water, clouds, koi.</small></span><div class="range"><input type="range" min="0" max="3" step="0.05" data-t="speed"><output></output></div></div>
+    </div>
+    <div id="sunTune">
+    <h2>Light &amp; Shadow scenes <small class="h2note" id="sunTuneNote"></small></h2>
+    <div class="group">
+      <div class="item"><span class="lbl">Warmth</span><div class="range"><span class="end">Cool</span><input type="range" min="-1" max="1" step="0.01" data-t="warmth"><span class="end">Warm</span></div></div>
+      <div class="item"><span class="lbl">Shadow softness</span><div class="range"><span class="end">Crisp</span><input type="range" min="0.4" max="2.5" step="0.01" data-t="softness"><span class="end">Soft</span></div></div>
+      <div class="item"><span class="lbl">Plaster grain</span><div class="range"><input type="range" min="0" max="2.5" step="0.01" data-t="grain"><output></output></div></div>
+    </div>
+    <h2>Wall colour</h2>
+    <div class="group">
+      <div class="item swatches" id="swatches"></div>
+    </div>
+    </div>
+    <div class="actions"><button class="btn" id="tuneReset">Reset to Defaults</button></div>
+  </section>
+
+  <!-- Displays -->
+  <section data-sec="displays">
+    <h1>Displays</h1>
+    <p class="note">Each display can show its own wallpaper. The panel and the menu-bar icon change the main one.</p>
+    <div class="group" id="displayList"></div>
+  </section>
+
+  <!-- Time & place -->
+  <section data-sec="time">
+    <h1>Time &amp; Place</h1>
+    <p class="note">For the Light &amp; Shadow scenes: the light on the wall follows the sun at this place and time.</p>
+    <div class="group">
+      <label class="item"><span class="lbl">Follow the sun<small id="timeNote"></small></span><input type="checkbox" class="switch" id="followSw"></label>
+      <div class="item"><span class="lbl">Show the wall at</span><div class="inline"><input type="time" id="heldTime" class="field"><button class="btn" id="timeReset">Reset to Now</button></div></div>
+    </div>
+    <h2>Place</h2>
+    <div class="group">
+      <div class="item"><span class="lbl" id="placeName">—</span><span class="sec" id="placeRange"></span></div>
+      <div class="item col">
+        <div class="inline wide"><input class="field grow" id="citySearch" placeholder="Search for a city" spellcheck="false" autocomplete="off"><button class="btn" id="locate">Use My Location</button></div>
+        <div class="note" id="locNote"></div>
+        <div class="list" id="cityList"></div>
+      </div>
+      <div class="item"><span class="lbl">Coordinates</span><div class="inline"><input class="field num" id="lat" placeholder="Latitude"><input class="field num" id="lon" placeholder="Longitude"><button class="btn" id="setCoords">Set</button></div></div>
+    </div>
+  </section>
+
+  <!-- Weather -->
+  <section data-sec="weather">
+    <h1>Weather</h1>
+    <p class="note">For the Light &amp; Shadow scenes: soft, overcast light when it's cloudy where you are.</p>
+    <div class="group">
+      <label class="item"><span class="lbl">Live overcast<small>Turns Overcast on when the sky over your place is cloudy, checked every 30 minutes.</small></span><input type="checkbox" class="switch" data-w="auto"></label>
+      <div class="item"><span class="lbl">Overcast from</span><div class="range"><input type="range" min="10" max="100" step="5" data-w="threshold"><output></output></div></div>
+      <div class="item"><span class="lbl" id="wxStatus">No reading yet</span><button class="btn" id="wxRefresh">Check Now</button></div>
+    </div>
+    <p class="note">Weather comes from Open-Meteo. Only your place's coordinates, rounded to about a kilometre, are sent. No account, no tracking.</p>
+  </section>
+
+  <!-- Rotation -->
+  <section data-sec="rotation">
+    <h1>Rotation</h1>
+    <div class="group">
+      <div class="item"><span class="lbl">Change the wallpaper</span>
+        <div class="seg" data-r="mode"><button data-v="off">Never</button><button data-v="hourly">Hourly</button><button data-v="daily">Daily</button><button data-v="login">At Login</button></div></div>
+      <label class="item"><span class="lbl">Shuffle</span><input type="checkbox" class="switch" data-r="shuffle"></label>
+      <div class="item"><span class="lbl">Next wallpaper</span><button class="btn" id="rotNow">Change Now</button></div>
+    </div>
+    <h2>Wallpapers in the rotation <small class="h2note">none picked = all</small></h2>
+    <div class="tilegroups pick" id="rotTiles"></div>
+  </section>
+
+  <!-- About -->
+  <section data-sec="about">
+    <div class="about">
+      <canvas id="aboutIcon" width="192" height="192"></canvas>
+      <h1>Livepane</h1>
+      <p class="sec" id="version"></p>
+      <p>Live wallpapers for your Mac: sunlight on a wall that follows the real sun, slow ambient motion, little moving scenes and pixel-art rooms.</p>
+      <p class="sec">A personal build. The Light &amp; Shadow scenes were inspired by <a href="#" id="sunstillLink">Sunstill</a>; Nebula,
+        Midnight Halftone, Koi Pond, Liquid Orb and Hillside are adapted from <a href="#" id="owuiLink">Open WebUI</a>.
+        Nyx, Rainy Window, Midnight Lo-Fi Studio and Pixel Cats are adapted from T3 Code skins shared on <a href="#" id="t3Link">t3skins.dev</a>; Lighthouse is drawn for Livepane.</p>
+      <div class="actions center"><button class="btn" id="quit">Quit Livepane</button></div>
+      <details class="lic"><summary>Open WebUI License</summary><pre id="owuiLicense"></pre></details>
+    </div>
+  </section>
+</main>
+<script type="module" src="settings.js"></script>
+</body>
+</html>

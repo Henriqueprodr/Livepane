@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Livepane animations</title>
+<!-- Development only: one animation full screen, as the wallpaper shows it. ?id=<animation id>&fps=20&speed=1&<option>=0|1[&t=<seconds>] -->
+<base href="../src/">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}body{position:relative}
+#bar{position:fixed;left:8px;bottom:8px;z-index:9;font:12px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:6px;display:flex;gap:6px;flex-wrap:wrap;max-width:96vw}
+#bar a{color:#fff}</style></head>
+<body><div id="bar"></div>
+<script type="module">
+import { mountStage } from "./animations/stage.js";
+import { CATALOG, entry } from "./animations/catalog.js";
+const q = new URLSearchParams(location.search), id = q.get("id") || "nebula";
+const opts = {}; for (const o of entry(id).options) if (q.has(o.key)) opts[o.key] = o.type === "choice" ? q.get(o.key) : q.get(o.key) === "1";
+const state = { scene: id, follow: true, held: null, overcast: false, place: { lat: 51.5, lon: -0.12 }, tuning: { speed: +(q.get("speed") || 1), brightness: 1 }, animOptions: { [id]: opts } };
+// &t=<seconds>: one frozen frame at that moment (to compare versions picture by picture)
+const stage = q.has("t") ? null : mountStage(document.body, () => state, { fps: +(q.get("fps") || 20), scale: 1, debug: m => console.log(m) });
+if (q.has("t")) { const { createAnimation } = await import("./animations/kinds.js"); createAnimation(document.body, id, {}).frame(state, +q.get("t")); }
+document.getElementById("bar").innerHTML = CATALOG.filter(a => a.kind !== "sunwall").concat([entry("blinds")]).map(a => `<a href="?id=${a.id}">${a.name}</a>`).join(" · ");
+window.stage = stage; window.state = state;
+</script></body></html>
