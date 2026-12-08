@@ -1,0 +1,51 @@
+{
+  "slug": "livepane",
+  "app": {
+    "name": "Livepane",
+    "processName": "Livepane",
+    "bundlePath": "release/Livepane-darwin-arm64/Livepane.app",
+    "build": "npm run build",
+    "launch": "LIVEPANE_DATA_DIR={demoDir} nohup {bundlePath}/Contents/MacOS/Livepane --demo >/dev/null 2>&1 &",
+    "quit": "pkill -f 'Livepane.app/Contents/MacOS/Livepane --demo'",
+    "demoData": "demo/",
+    "demoSetup": "mkdir -p {demoDir} && cp demo/settings.json {demoDir}/settings.json",
+    "nativeScreenshot": "LIVEPANE_DATA_DIR={demoDir} LIVEPANE_SNAPSHOT={out} LIVEPANE_SNAPSHOT_SCENE={scene} {bundlePath}/Contents/MacOS/Livepane",
+    "theme": "dark",
+    "windowSize": [1440, 900],
+    "cropTop": 0,
+    "needs": [
+      "Quit your everyday Livepane first (two wallpapers would stack)",
+      "Hide desktop icons and other windows for clean wallpaper shots",
+      "Accessibility for the terminal (to click the menu-bar icon)"
+    ]
+  },
+  "surfaces": ["wallpaper (full display)", "menu-bar panel", "settings"],
+  "stills": [
+    { "id": "hero", "title": "Sunlight that follows the real sun", "surface": "display", "setup": [ { "type": "wait", "ms": 3000 } ] },
+    { "id": "panel", "title": "Pick a wallpaper and scrub through the day", "surface": "region", "region": { "anchor": "menubar-right", "w": 460, "h": 860 }, "setup": [ { "type": "click", "x": 0.85, "y": 0.01, "note": "the Livepane menu-bar icon; its exact rect is in the self-test info.json (tray)" }, { "type": "wait", "ms": 800 } ] },
+    { "id": "nebula", "title": "Ambient: Nebula", "surface": "display", "setup": [ { "type": "cli", "value": "LIVEPANE_DEMO_SCENE=nebula scripts/demo.sh" }, { "type": "wait", "ms": 3000 } ] },
+    { "id": "koipond", "title": "Scenes: Koi Pond", "surface": "display", "setup": [ { "type": "cli", "value": "LIVEPANE_DEMO_SCENE=koipond scripts/demo.sh" }, { "type": "wait", "ms": 3000 } ] },
+    { "id": "lighthouse", "title": "Pixel: Lighthouse", "surface": "display", "setup": [ { "type": "cli", "value": "LIVEPANE_DEMO_SCENE=lighthouse scripts/demo.sh" }, { "type": "wait", "ms": 3000 } ] },
+    { "id": "settings", "title": "Everything in Settings", "surface": "window", "setup": [ { "type": "click", "x": 0.85, "y": 0.01, "note": "the Livepane menu-bar icon; its exact rect is in the self-test info.json (tray)" }, { "type": "wait", "ms": 600 }, { "type": "keys", "value": "cmd+," }, { "type": "wait", "ms": 1000 } ] }
+  ],
+  "video": {
+    "durationSec": 18,
+    "surface": "display",
+    "cursor": true,
+    "beats": [
+      { "at": 0.0, "action": { "type": "wait" }, "caption": "Sunlight on your desktop" },
+      { "at": 3.0, "action": { "type": "click", "x": 0.85, "y": 0.01, "note": "the Livepane menu-bar icon; its exact rect is in the self-test info.json (tray)" }, "caption": "Lives in the menu bar" },
+      { "at": 5.0, "action": { "type": "drag", "note": "drag the day slider in the panel from morning to evening" }, "caption": "Follows the real sun, from dawn to dusk",
+        "zoom": { "x": 0.85, "y": 0.35, "scale": 1.3, "holdSec": 2.5 } },
+      { "at": 10.0, "action": { "type": "click", "note": "toggle Overcast in the panel" }, "caption": "Soft light when it's cloudy" },
+      { "at": 13.0, "action": { "type": "click", "note": "pick Koi Pond, then Lighthouse in the panel" }, "caption": "26 wallpapers: ambient, scenes, pixel art" },
+      { "at": 17.0, "action": { "type": "keys", "value": "escape" }, "caption": null }
+    ]
+  },
+  "trailer": {
+    "title": "Livepane",
+    "tagline": "Live wallpapers with sunlight that follows the real sun.",
+    "outro": "github.com/Henriqueprodr/Livepane"
+  },
+  "privacyCheck": ["henrique", "hp6365", "rodrigues"]
+}

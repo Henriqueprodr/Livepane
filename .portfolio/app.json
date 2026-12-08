@@ -1,0 +1,40 @@
+{
+  "slug": "livepane",
+  "name": "Livepane",
+  "monogram": "Lp",
+  "repo": { "owner": "Henriqueprodr", "name": "Livepane" },
+  "category": "Wallpaper",
+  "tone": "ice",
+  "tagline": "Live wallpapers with sunlight that follows the real sun.",
+  "description": "Livepane puts a living picture behind your desktop icons: sunlight falling through a window onto a wall, moving and warming with the real sun where you are and softening when it's cloudy. Ambient, scene and pixel-art wallpapers join it, and the same picture can be your screen saver and lock screen.",
+  "valueProp": "Sunlit-wall wallpapers that follow the real sun, plus ambient and pixel-art scenes.",
+  "arch": "Universal",
+  "minMacOS": "macOS 13+",
+  "license": "MIT",
+  "distribution": "GitHub Releases · Homebrew",
+  "notarized": false,
+  "homebrew": "brew install --cask henriqueprodr/tap/livepane",
+  "capabilities": [
+    { "title": "Follows the sun", "body": "Sixteen sunlit windows on a wall whose light is placed by the sun's real position for your place and time, from dawn glow to blue hour." },
+    { "title": "Live overcast", "body": "Checks the cloud cover where you are and turns the light soft and diffuse when the sky is grey." },
+    { "title": "26 wallpapers", "body": "Light & Shadow, plus ambient pieces, small moving scenes like a koi pond, and pixel-art rooms and skies." },
+    { "title": "Screen saver and lock screen", "body": "The current picture can be your screen saver, and Lock with wallpaper (⌃⌥⌘L) locks the Mac behind it." },
+    { "title": "Every display, every Space", "body": "A different wallpaper per display, rotation hourly, daily or at login, and macOS's own desktop picture kept in step." },
+    { "title": "Light on resources", "body": "Moving wallpapers draw at 20 fps by default, still ones far less often, and drawing pauses while the Mac sleeps or is locked." }
+  ],
+  "underTheHood": {
+    "summary": "An Electron menu-bar app that draws each wallpaper in a desktop-level window per display, with a Swift screen saver and helper.",
+    "points": [
+      "One frameless BrowserWindow per display at desktop level, under the Finder icons",
+      "The sun's position from NOAA's solar equations; window 'gobos' drawn on canvas and composited onto the wall",
+      "Other wallpapers as CSS, SVG, canvas, WebGL and video, all driven by one clock with a shared frame-rate cap",
+      "A ScreenSaver.framework bundle and a small Swift helper for desktop pictures and the Wallpaper and Screen Saver stores",
+      "Cloud cover from the Open-Meteo API, only when Live overcast is on"
+    ]
+  },
+  "fallback": {
+    "version": "0.1.0",
+    "stars": 0,
+    "releaseNotes": "## Livepane 0.1.0\n\nFirst public release.\n\n- 26 live wallpapers in four collections, led by Light & Shadow: sunlight that follows the real sun\n- Live overcast from Open-Meteo, per-display wallpapers and rotation\n- Screen saver and Lock with wallpaper (⌃⌥⌘L)\n- Universal app for Apple silicon and Intel; install with Homebrew"
+  }
+}

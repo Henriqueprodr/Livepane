@@ -20,6 +20,10 @@ const SETTINGS = () => path.join(app.getPath("userData"), "settings.json");
 const M = { side: 22, top: 4, bottom: 46 };   // room around the panel card for its shadow
 const DEBUG = !!process.env.LIVEPANE_DEBUG;
 
+// LIVEPANE_DATA_DIR runs Livepane on another data folder (scripts/demo.sh, tests), next to the one you use every day.
+// It is set before the single-instance lock, which belongs to the data folder.
+const DATA_OVERRIDE = process.env.LIVEPANE_DATA_DIR ? path.resolve(process.env.LIVEPANE_DATA_DIR) : null;
+if (DATA_OVERRIDE) { fs.mkdirSync(DATA_OVERRIDE, { recursive: true }); app.setPath("userData", DATA_OVERRIDE); }
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.setName("Livepane");
 
@@ -85,12 +89,14 @@ const LIBRARY = () => path.join(app.getPath("pictures"), "Livepane");
 const loadExtra = () => { try { return JSON.parse(fs.readFileSync(EXTRA(), "utf8")); } catch { return {}; } };
 const saveExtra = patch => { try { fs.writeFileSync(EXTRA(), JSON.stringify(Object.assign(loadExtra(), patch), null, 2)); } catch {} };
 const runHelper = args => new Promise(res => execFile(HELPER(), args, (err, out) => res(err ? null : String(out).trim())));
-const SELF_TEST = !!process.env.LIVEPANE_SNAPSHOT;   // self-tests never touch the desktop picture or Wallpaper settings
+// Self-tests and runs on another data folder never touch the desktop picture, Wallpaper settings, the screen saver, the
+// login item or the lock shortcut: those belong to the Livepane you use every day.
+const SANDBOXED = !!process.env.LIVEPANE_SNAPSHOT || !!DATA_OVERRIDE;
 
 let daemon = null, saverOn = null;
 const covered = new Set();   // display ids whose wallpaper is hidden under other windows
 function helperDaemon() {
-  if (SELF_TEST) return null;
+  if (SANDBOXED) return null;
   if (daemon && daemon.exitCode === null && !daemon.killed) return daemon;
   if (!fs.existsSync(HELPER())) return null;
   daemon = spawn(HELPER(), ["serve"], { stdio: ["pipe", "pipe", "pipe"] });
@@ -149,7 +155,7 @@ async function dropOldStillsIfUnused() {
 }
 let tidyTimer = null;
 function tidySoon(ms = 5000) {
-  if (SELF_TEST) return;
+  if (SANDBOXED) return;
   clearTimeout(tidyTimer);
   tidyTimer = setTimeout(async () => {
     // Livepane's pictures never belong in Your Photos: the old stills, and its own folder's pictures when put up for you
@@ -213,7 +219,7 @@ function renderStill(id) {
 // screen saver itself in time, and turns the display off about ten seconds later.
 const LOCK_KEY = "Control+Alt+Command+L";
 async function lockWithAnimation() {
-  if (SELF_TEST) return;
+  if (SANDBOXED) return;
   hidePanel();
   if (!store.state.saver) command({ type: "saver", on: true });   // installs it (and opens Screen Saver settings)
   const r = await runHelper(["saver-chosen"]);
@@ -224,7 +230,7 @@ async function lockWithAnimation() {
 let libBusy = false, libAgain = false, libTimer = null;
 function librarySoon(ms = 8000) { clearTimeout(libTimer); libTimer = setTimeout(refreshLibrary, ms); }
 async function refreshLibrary() {
-  if (SELF_TEST) return;
+  if (SANDBOXED) return;
   if (libBusy) { libAgain = true; return; }
   const dir = LIBRARY(), on = !!store.state.inWallpaper;
   libBusy = true;
@@ -271,7 +277,7 @@ async function refreshLibrary() {
   }
 }
 function applyLibrary(on) {
-  if (SELF_TEST) return;
+  if (SANDBOXED) return;
   if (applyLibrary.on === on) return;
   const first = applyLibrary.on === undefined;
   applyLibrary.on = on;
@@ -308,7 +314,7 @@ function installSaver() {
   } catch (e) { console.error("screen saver install:", e); return false; }
 }
 function applySaver(on) {
-  if (SELF_TEST) return;
+  if (SANDBOXED) return;
   if (on === saverOn) return;
   const byHand = saverOn !== null;
   saverOn = on;
@@ -340,7 +346,7 @@ async function removeSaver(byHand) {
 // ScreenSaverEngine runs, the Mac is locked or asleep, or nobody has touched it for half a minute.
 let hostTimer = null;
 function restartSaverHost() {
-  if (SELF_TEST) return;
+  if (SANDBOXED) return;
   clearTimeout(hostTimer);
   const later = () => { hostTimer = setTimeout(restartSaverHost, 30000); };
   if (paused || powerMonitor.getSystemIdleTime() >= 30) return later();
@@ -356,7 +362,7 @@ function restartSaverHost() {
 // as built), and only when something actually changed.
 let saverKey = "", saverTimer = null, saverBusy = false;
 function saverSettingsSoon(ms = 3000) {
-  if (SELF_TEST || !saverOn) return;
+  if (SANDBOXED || !saverOn) return;
   clearTimeout(saverTimer);
   saverTimer = setTimeout(updateSaver, ms);
 }
@@ -408,12 +414,12 @@ async function stillFor(scene) {
 const DESKTOP_DIR = () => path.join(app.getPath("userData"), "desktop");
 let deskTimer = null, deskBusy = false, deskDone = "";   // deskDone: what the helper was last told
 function syncDesktopSoon(ms = 1500) {
-  if (SELF_TEST || !store) return;
+  if (SANDBOXED || !store) return;
   clearTimeout(deskTimer);
   deskTimer = setTimeout(syncDesktop, ms);
 }
 async function syncDesktop() {
-  if (SELF_TEST) return;
+  if (SANDBOXED) return;
   if (!store.state.syncDesktop) { if (deskDone) { tell("desktop-off"); deskDone = ""; } return; }
   if (deskBusy) return syncDesktopSoon(1000);
   deskBusy = true;
@@ -535,7 +541,7 @@ function hidePanel() {
   panel.webContents.send("visible", false);
   // a hidden panel still holds a renderer (~80 MB): let it go after a while, it is made again in a moment when needed
   clearTimeout(panelDrop);
-  panelDrop = setTimeout(() => { if (live(panel) && !panel.isVisible() && !SELF_TEST) { panel.destroy(); panel = null; } }, 3 * 60 * 1000);
+  panelDrop = setTimeout(() => { if (live(panel) && !panel.isVisible() && !SANDBOXED) { panel.destroy(); panel = null; } }, 3 * 60 * 1000);
 }
 function togglePanel() { if (live(panel) && panel.isVisible()) hidePanel(); else showPanel(); }
 
@@ -585,7 +591,7 @@ function appMenu() {
   ]));
 }
 function setLogin(on) {
-  try { app.setLoginItemSettings({ openAtLogin: on, openAsHidden: true }); } catch {}
+  if (!SANDBOXED) try { app.setLoginItemSettings({ openAtLogin: on, openAsHidden: true }); } catch {}
   store.command({ type: "launchAtLogin", on });
 }
 
@@ -723,7 +729,7 @@ app.whenReady().then(() => {
   powerMonitor.on("suspend", () => pause(true));
   powerMonitor.on("resume", () => { pause(false); syncWalls(); checkWeather(false); checkRotation(); });
   powerMonitor.on("lock-screen", () => pause(true));
-  if (!SELF_TEST && !globalShortcut.register(LOCK_KEY, lockWithAnimation)) log("shortcut taken:", LOCK_KEY);   // works from any app
+  if (!SANDBOXED && !globalShortcut.register(LOCK_KEY, lockWithAnimation)) log("shortcut taken:", LOCK_KEY);   // works from any app
   app.on("will-quit", () => globalShortcut.unregisterAll());
   powerMonitor.on("unlock-screen", () => pause(false));
 
