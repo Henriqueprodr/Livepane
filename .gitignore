@@ -65,3 +65,7 @@ desktop/build/
 *.zip
 *.zip.sha256
 SHA256SUMS.txt
+
+# --- python ---
+__pycache__/
+*.pyc
